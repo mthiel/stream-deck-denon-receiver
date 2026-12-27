@@ -61,6 +61,21 @@ A Stream Deck plugin that provides network control of Denon/Marantz receivers wi
 #### Input Source Control
 - Quick selection of input sources
 
+#### Play Stream
+1. Add one **Play Stream** button and select your receiver in its settings.
+2. Expand receiver sources and folders in the settings panel, then click a playable stream's name. The selected stream and its folder path are bold.
+3. Press the button to play that selection on the receiver. Add more buttons for other streams.
+
+A green play badge indicates that the selected stream is playing. The status is checked approximately every five seconds; the badge may be unavailable when a service does not report a matching stream identifier.
+
+The saved stream's folder path opens automatically. For selections made before path saving was added, expand the folders and select the stream again once.
+
+Paginated folders and Favorites are loaded in full when the service honors range requests. If it repeats a page instead, browsing reports an error rather than showing an incomplete list. HEOS does not support pagination at other source roots, so those lists are limited to what the service returns.
+
+The button shows the selected stream's artwork when available; otherwise it uses the default icon. A custom icon set in Stream Deck takes precedence.
+
+Music services must be configured in the HEOS app. Availability and browsing depend on the service and receiver; some services, including Spotify, do not support HEOS CLI browsing. Playback targets the receiver's HEOS player, not a separately selected zone. If the receiver or saved content changes, select the stream again.
+
 ## Development
 
 This plugin is built using:
