@@ -71,14 +71,20 @@ export class HEOSBrowser {
     async getSources() {
         const response = await this.command("browse/get_music_sources");
         if (!Array.isArray(response.payload)) throw new Error("Invalid HEOS sources payload");
-        return response.payload;
+        return response.payload.filter(source => {
+            const sid = source.sid;
+            if (typeof sid !== "number" && typeof sid !== "string") return false;
+            if (typeof sid === "string" && sid.trim() === "") return false;
+            const numericSid = Number(sid);
+            return Number.isFinite(numericSid) && numericSid < 1024;
+        });
     }
 
     async browse(source, container = null) {
         const sid = required(container?.sid ?? container?._sourceSid ?? source?.sid ?? source, "source sid");
         const cid = container && typeof container === "object" ? container.cid : container;
         const items = [];
-        const canPage = cid != null || String(sid) === "1028";
+        const canPage = cid != null;
         const pages = new Set();
         let start = 0;
         while (true) {

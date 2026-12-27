@@ -3,6 +3,24 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { HEOSBrowser } from "../src/modules/heos-browser.js";
 
+test("music sources retain IDs below 1024 and exclude built-in sources", async () => {
+	const browser = new HEOSBrowser("127.0.0.1");
+	const sources = [
+		{ sid: 3, type: "music_service", available: "false" },
+		{ sid: "1023", type: "music_service" },
+		{ sid: 1023, type: "music_service" },
+		{ sid: 1024, type: "heos_server" },
+		{ sid: 1025, type: "heos_service" },
+		{ sid: 1026, type: "heos_service" },
+		{ sid: 1027, type: "heos_service" },
+		{ sid: "1027", type: "heos_service" },
+		{ sid: 1028, type: "heos_service" },
+		{ sid: "not-a-number", type: "music_service" },
+	];
+	browser.command = async () => ({ payload: sources });
+	assert.deepEqual(await browser.getSources(), sources.slice(0, 3));
+});
+
 test("source roots omit unsupported ranges and songs and stations can be played", async () => {
 	const browser = new HEOSBrowser("127.0.0.1");
 	const calls = [];
@@ -38,7 +56,7 @@ function response(command, payload, message = "") {
     return JSON.stringify({ heos: { command, result: "success", message }, ...(payload === undefined ? {} : { payload }) }) + "\r\n";
 }
 
-test("sources and paginated browsing handle pending, fragments and virtual sources", async (t) => {
+test("sources and virtual-source browsing handle pending, fragments and unpaged roots", async (t) => {
     const seen = [];
     const { server, client } = await serverFor((socket, command, params) => {
         seen.push([command, Object.fromEntries(params)]);
@@ -46,9 +64,8 @@ test("sources and paginated browsing handle pending, fragments and virtual sourc
         if (command === "browse/get_music_sources") {
             data = response(command, [{ sid: 1, available: "false" }, { sid: 1028, available: "true" }]);
         } else {
-            const page = params.get("range");
-            const payload = page === "0,99" ? [{ sid: 77, name: "Server" }] : page === "1,100" ? [{ mid: "é", type: "track" }] : [];
-            data = response(command, undefined, "command under process&sid=1028") + response(command, payload, "count=0&returned=" + payload.length);
+            const payload = params.get("sid") === "1028" ? [{ sid: 77, name: "Sérver" }] : [{ mid: "é", type: "track" }];
+            data = response(command, undefined, "command under process&sid=1028") + response(command, payload, `count=${payload.length}&returned=${payload.length}`);
         }
         const bytes = Buffer.from(data);
         const split = Math.max(1, bytes.indexOf(Buffer.from("é")) + 1);
@@ -57,14 +74,17 @@ test("sources and paginated browsing handle pending, fragments and virtual sourc
     });
     t.after(() => server.close());
     assert.equal((await client.getSources())[0].available, "false");
-    const items = await client.browse({ sid: 1028 });
-    assert.equal(items.length, 2);
-    assert.equal(items[1].mid, "é");
-    assert.equal(items[0]._sourceSid, 1028);
+    const roots = await client.browse({ sid: 1028 });
+    assert.equal(roots.length, 1);
+    assert.equal(roots[0].name, "Sérver");
+    assert.equal(seen[1][1].range, undefined);
+    const items = await client.browse({ sid: 1028 }, roots[0]);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].mid, "é");
+    assert.equal(items[0]._sourceSid, 77);
     assert.equal(items[0]._containerCid, null);
-    await client.browse({ sid: 1028 }, items[0]);
-    assert.equal(seen[4][1].sid, "77");
-    assert.equal(seen[4][1].cid, undefined);
+    assert.equal(seen[2][1].sid, "77");
+    assert.equal(seen[2][1].range, undefined);
 });
 
 test("play targets matching IP and encodes station, track and container commands", async (t) => {
@@ -100,7 +120,7 @@ test("sends literal range separators over TCP so HEOS can paginate", async (t) =
     const commands = [];
     const { server, client } = await serverFor((socket, command, params, raw) => {
         commands.push(raw);
-        const range = raw.match(/(?:\?|&)range=(\d+,\d+)/)?.[1];
+        const range = raw.match(/[?&]range=(\d+,\d+)/)?.[1];
         const payload = range === "0,99" ? [{ mid: "first" }] : range === "1,100" ? [{ mid: "second" }] : [{ mid: "first" }];
         socket.write(response(command, payload, "returned=1&count=2"));
     });
@@ -145,7 +165,7 @@ test("pagination supports more than 5000 items", async () => {
         const payload = Array.from({ length: Math.min(100, 5100 - start) }, (_, i) => ({ mid: String(start + i) }));
         return { heos: { message: `returned=${payload.length}&count=5100` }, payload };
     };
-    const items = await client.browse({ sid: 1028 });
+    const items = await client.browse({ sid: 1028 }, { cid: "large-list" });
     assert.equal(items.length, 5100);
     assert.equal(items.at(-1).mid, "5099");
 });
