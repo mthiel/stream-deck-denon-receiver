@@ -111,6 +111,15 @@
 					"Image": "imgs/actions/dynvol/heavy"
 				}
 			]
+		},
+		{
+			"Name": "Play Stream",
+			"UUID": "com.mthiel.denon-controller.stream",
+			"Icon": "imgs/actions/stream/stream",
+			"Tooltip": "Play a stream selected in the settings.",
+			"PropertyInspectorPath": "ui/action.html",
+			"Controllers": ["Keypad"],
+			"States": [{ "Name": "Play", "Image": "imgs/actions/stream/stream" }]
 		}
 	],
 	"Category": "Receiver Control",
