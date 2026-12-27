@@ -7,7 +7,7 @@ export class StreamArtwork {
 		this.versions = new Map();
 	}
 
-	async update(action, settings, playing = false) {
+	async update(action, settings, playing = false, power = true) {
 		const version = Symbol();
 		this.versions.set(action.id, version);
 		const selection = settings.heosSelection;
@@ -40,9 +40,10 @@ export class StreamArtwork {
 		} catch (error) {
 			this.logger.warn(`HEOS artwork unavailable: ${error.message}`);
 		}
-		if (playing) {
-			const background = image ? `<image href="${image}" width="144" height="144" preserveAspectRatio="xMidYMid slice"/>` : '<rect width="144" height="144" fill="#222"/><path d="M52 32v80l62-40z" fill="white"/>';
-			const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">${background}<circle cx="121" cy="23" r="19" fill="#111"/><circle cx="121" cy="23" r="14" fill="#32c95a"/><path d="M118 15v16l12-8z" fill="white"/></svg>`;
+		if (playing || !power) {
+			const background = image ? `<image href="${image}" width="144" height="144" preserveAspectRatio="xMidYMid slice"/>` : '<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><circle cx="72" cy="72" r="34"/><path d="M29 43a52 52 0 0 0 0 58M115 43a52 52 0 0 1 0 58"/></g><path fill="#fff" d="M64 54v36l28-18z"/>';
+			const overlay = !power ? '<rect width="144" height="144" fill="black" fill-opacity="0.6"/>' : '<circle cx="121" cy="23" r="19" fill="#111"/><circle cx="121" cy="23" r="14" fill="#32c95a"/><path d="M118 15v16l12-8z" fill="white"/>';
+			const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">${background}${overlay}</svg>`;
 			image = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 		}
 		if (this.versions.get(action.id) === version) await action.setImage(image);

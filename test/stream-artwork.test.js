@@ -50,3 +50,18 @@ test("adds a playing badge over artwork or a fallback icon", async () => {
 	assert.match(svg(images[1]), /#32c95a/);
 	assert.equal(images[2], undefined);
 });
+
+test("dims artwork and fallback icon when receiver power is off", async () => {
+	const images = [];
+	const action = { id: "key", setImage: async image => images.push(image) };
+	const artwork = new StreamArtwork(logger, async () => response());
+	await artwork.update(action, settings("http://example.test/image.png"), true, false);
+	await artwork.update(action, settings(null), false, false);
+	await artwork.update(action, settings(null), false, true);
+	const svg = image => Buffer.from(image.split(",")[1], "base64").toString();
+	assert.match(svg(images[0]), /data:image\/png;base64,AQID/);
+	assert.match(svg(images[0]), /fill-opacity="0\.6"/);
+	assert.doesNotMatch(svg(images[0]), /#32c95a/);
+	assert.match(svg(images[1]), /fill-opacity="0\.6"/);
+	assert.equal(images[2], undefined);
+});

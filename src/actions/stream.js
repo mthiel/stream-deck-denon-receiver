@@ -10,22 +10,42 @@ import { browseErrorMessage } from "../modules/browse-error";
 export class StreamAction extends PluginAction {
 	artwork = new StreamArtwork(this.logger);
 	playback = new StreamPlayback(uuid => this.browserFor(uuid), (action, settings, playing) => {
-		this.artwork.update(action, settings, playing).catch(error => this.logger.error(error));
+		this.updateArtwork(action, settings, playing);
 	}, this.logger);
 
-	updateStream(action, settings) {
-		if (this.playback.set(action, settings)) {
-			this.artwork.update(action, settings).catch(error => this.logger.error(error));
-		}
+	updateArtwork(action, settings, playing = this.playback.entries.get(action.id)?.playing || false) {
+		const zone = settings.zone || 0;
+		const power = this.avrConnections[settings.uuid]?.status.zones[zone]?.power === true;
+		this.artwork.update(action, settings, playing, power).catch(error => this.logger.error(error));
 	}
 
-	onWillAppear(ev) {
+	updateStream(action, settings) {
+		this.playback.set(action, settings);
+		this.updateArtwork(action, settings);
+	}
+
+	async onWillAppear(ev) {
 		this.updateStream(ev.action, ev.payload.settings);
-		return super.onWillAppear(ev);
+		await super.onWillAppear(ev);
+		this.updateArtwork(ev.action, ev.payload.settings);
 	}
 
 	onDidReceiveSettings(ev) {
 		this.updateStream(ev.action, ev.payload.settings);
+	}
+
+	async onUserChoseReceiver(ev) {
+		await super.onUserChoseReceiver(ev);
+		this.updateArtwork(ev.action, await ev.action.getSettings());
+	}
+
+	onReceiverPowerChanged(ev) {
+		ev.actions?.forEach(async action => {
+			const settings = await action.getSettings();
+			if (settings.uuid === ev.connection.uuid && (settings.zone || 0) === ev.zone) {
+				this.updateArtwork(action, settings);
+			}
+		});
 	}
 
 	onWillDisappear(ev) {
