@@ -1,3 +1,44 @@
 .hidden {
     display: none;
 }
+
+.heos-children {
+    margin-left: 1em;
+}
+
+#heosItems summary {
+    cursor: pointer;
+}
+
+#heosItems {
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    padding-top: 7px;
+}
+
+#heosItems::-webkit-scrollbar {
+    display: none;
+}
+
+.heos-error {
+    white-space: normal;
+}
+
+#heosStatus {
+    display: block;
+    padding-top: 7px;
+}
+
+.heos-selectable {
+    cursor: pointer;
+}
+
+.heos-selectable:focus-visible {
+    outline: 1px solid currentColor;
+}
+
+.heos-selected {
+    font-weight: bold;
+    color: #fff;
+}

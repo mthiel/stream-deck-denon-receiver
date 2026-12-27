@@ -12,6 +12,7 @@ import { VolumeAction } from "./actions/volume";
 import { PowerAction } from "./actions/power";
 import { SourceAction } from "./actions/source";
 import { DynVolAction } from "./actions/dynVol";
+import { StreamAction } from "./actions/stream";
 
 
 /** @typedef {import("./modules/connection").AVRConnection} AVRConnection */
@@ -35,6 +36,7 @@ streamDeck.actions.registerAction(new VolumeAction(plugin));
 streamDeck.actions.registerAction(new PowerAction(plugin));
 streamDeck.actions.registerAction(new SourceAction(plugin));
 streamDeck.actions.registerAction(new DynVolAction(plugin));
+streamDeck.actions.registerAction(new StreamAction(plugin));
 
 // Connect to the StreamDeck and kick-off the rest of the initialization
 await streamDeck.connect();

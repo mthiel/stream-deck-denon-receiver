@@ -7,13 +7,13 @@
 	<link rel="stylesheet" href="action.css">
 	<script src="https://sdpi-components.dev/releases/v3/sdpi-components.js"></script>
 	<!-- <script src="sdpi-components.js"></script> -->
-	<script src="action.js"></script>
+	<script type="module" src="action.js"></script>
 </head>
 
 <body>
 	<sdpi-item label="Receiver">
 		<sdpi-select setting="uuid" label-setting="name" datasource="refreshReceiverList"
-			loading="Searching for receivers..." show-refresh="true" oninput="handleUserChoseReceiver(this)">
+			loading="Searching for receivers..." show-refresh="true" oninput="handleUserChoseReceiver(this, event)">
 		</sdpi-select>
 	</sdpi-item>
 	<sdpi-item label="Status">
@@ -66,6 +66,15 @@
 			<sdpi-select setting="source" label="Source" datasource="refreshSourceList" loading="Loading sources...">
 			</sdpi-select>
 		</sdpi-item>
+	</div>
+
+	<div class="action-section stream hidden">
+		<sdpi-item label="Selected stream"><span id="heosSelected">None</span></sdpi-item>
+		<sdpi-item label="Sources">
+			<button type="button" id="heosRefresh">Refresh</button>
+		</sdpi-item>
+		<sdpi-item label="Items"><div id="heosItems"></div></sdpi-item>
+		<sdpi-item label="Status"><span id="heosStatus" role="status"></span></sdpi-item>
 	</div>
 </body>
 
